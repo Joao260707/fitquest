@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, radius, spacing } from '@/lib/theme';
@@ -199,14 +199,4 @@ export function SmallButton({ label, icon, onPress, color = colors.text, bg = co
   );
 }
 
-/** Confirmação que funciona no celular e na web. */
-export function confirmAction(title: string, message: string, onYes: () => void, yesLabel = 'Confirmar') {
-  if (Platform.OS === 'web') {
-    if (window.confirm(`${title}\n\n${message}`)) onYes();
-    return;
-  }
-  Alert.alert(title, message, [
-    { text: 'Cancelar', style: 'cancel' },
-    { text: yesLabel, style: 'destructive', onPress: onYes },
-  ]);
-}
+export { confirmAction } from './ConfirmHost';

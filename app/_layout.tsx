@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 
+import { ConfirmHost } from '@/components/ConfirmHost';
 import { colors } from '@/lib/theme';
 import { useStore } from '@/store/useStore';
 
@@ -26,7 +27,12 @@ function useHydrated() {
   useEffect(() => {
     const unsub = useStore.persist.onFinishHydration(() => setHydrated(true));
     setHydrated(useStore.persist.hasHydrated());
-    return unsub;
+    // Se o armazenamento falhar (ex.: navegador bloqueando), abre o app mesmo assim.
+    const fallback = setTimeout(() => setHydrated(true), 2000);
+    return () => {
+      unsub();
+      clearTimeout(fallback);
+    };
   }, []);
   return hydrated;
 }
@@ -60,6 +66,7 @@ export default function RootLayout() {
         <Stack.Screen name="treinos/editar" options={{ title: 'Treino' }} />
         <Stack.Screen name="exercicios" options={{ title: 'Exercícios' }} />
       </Stack>
+      <ConfirmHost />
     </ThemeProvider>
   );
 }

@@ -1,19 +1,10 @@
-import { Alert, Platform, Text, TextInput } from 'react-native';
+import { Text, TextInput } from 'react-native';
+
+import { confirmAction } from '@/components/ConfirmHost';
 
 import { BigButton, Card, ComingSoon, Screen, SectionTitle, styles } from '@/components/ui';
 import { colors, radius } from '@/lib/theme';
 import { useStore } from '@/store/useStore';
-
-function confirm(title: string, message: string, onYes: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(`${title}\n\n${message}`)) onYes();
-    return;
-  }
-  Alert.alert(title, message, [
-    { text: 'Cancelar', style: 'cancel' },
-    { text: 'Confirmar', style: 'destructive', onPress: onYes },
-  ]);
-}
 
 export default function ProfileScreen() {
   const { profile, setProfileName, resetToSampleData, clearAllData } = useStore();
@@ -40,13 +31,13 @@ export default function ProfileScreen() {
           label="Recarregar dados de exemplo"
           icon="refresh"
           color={colors.cardAlt}
-          onPress={() => confirm('Recarregar exemplo?', 'Seus treinos atuais serão substituídos pelos dados de exemplo.', resetToSampleData)}
+          onPress={() => confirmAction('Recarregar exemplo?', 'Seus treinos atuais serão substituídos pelos dados de exemplo.', resetToSampleData)}
         />
         <BigButton
           label="Começar do zero"
           icon="trash"
           color={colors.danger}
-          onPress={() => confirm('Começar do zero?', 'Todo o histórico, XP e moedas serão apagados. Isso não pode ser desfeito.', clearAllData)}
+          onPress={() => confirmAction('Começar do zero?', 'Todo o histórico, XP e moedas serão apagados. Isso não pode ser desfeito.', clearAllData)}
         />
       </Card>
 
