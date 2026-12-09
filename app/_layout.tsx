@@ -43,12 +43,22 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={theme}>
       <StatusBar style="light" />
-      <Stack screenOptions={{ contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack
+        screenOptions={{
+          contentStyle: { backgroundColor: colors.bg },
+          headerStyle: { backgroundColor: colors.card },
+          headerTintColor: colors.text,
+          headerTitleStyle: { fontWeight: '800' },
+          headerBackButtonDisplayMode: 'minimal',
+        }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
           name="treino/[id]"
-          options={{ title: 'Treino', presentation: 'modal', headerStyle: { backgroundColor: colors.card }, headerTintColor: colors.text }}
+          options={{ title: 'Treino', presentation: 'modal' }}
         />
+        <Stack.Screen name="treinos/index" options={{ title: 'Meus treinos' }} />
+        <Stack.Screen name="treinos/editar" options={{ title: 'Treino' }} />
+        <Stack.Screen name="exercicios" options={{ title: 'Exercícios' }} />
       </Stack>
     </ThemeProvider>
   );
