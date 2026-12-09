@@ -3,7 +3,11 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { addDays, dayIndex, parseISODate, toISODate, weekStartISO } from '@/lib/dates';
-import { computeStreak, levelInfo, totalXp, xpForSession } from '@/lib/gamification';
+import { ACHIEVEMENTS, RARITY, unlockedAchievements, type Rarity } from '@/lib/achievements';
+import { BOSS_REWARD, bossFor } from '@/lib/bosses';
+import { computeStreak, levelInfo, playerXp, xpForSession } from '@/lib/gamification';
+import { dailyMissions, weeklyMissions, type Mission } from '@/lib/missions';
+import { SKILL_REWARD, skillTree } from '@/lib/skilltree';
 import { checkWeekCompletion, rollChest, settleWeeks, xpBonuses, type ChestReward, type WeekCompletion } from '@/lib/rewards';
 import { emptyDays, generateWeek } from '@/lib/planner';
 import { defaultWeekPlan, SEED_EXERCISES, SEED_WORKOUTS, seedSessions, seedWeekPlans } from '@/lib/seed';
@@ -27,6 +31,19 @@ export interface FinishResult {
   levelBefore: number;
   /** A sessão fez a semana bater a meta (ganhou baú). */
   completion: WeekCompletion | null;
+  /** Medalhas e habilidades desbloqueadas por esta sessão. */
+  unlocks: Unlock[];
+  /** Missões que esta sessão completou (para resgatar). */
+  missionsDone: Mission[];
+}
+
+export interface Unlock {
+  kind: 'medalha' | 'habilidade';
+  emoji: string;
+  name: string;
+  rarity?: Rarity;
+  xp: number;
+  coins: number;
 }
 
 interface Actions {
@@ -41,6 +58,15 @@ interface Actions {
   dismissNotice: (id: string) => void;
   /** Sequência atual (semanas), considerando escudos. */
   streakWeeks: () => number;
+
+  // --- Missões, chefão, medalhas, habilidades, títulos ---
+  getMissions: (date?: Date) => { daily: Mission[]; weekly: Mission[] };
+  claimMission: (id: string) => { xp: number; coins: number } | null;
+  toggleManualMission: (id: string) => void;
+  claimBoss: () => { xp: number; coins: number; unlocks: Unlock[] } | null;
+  /** Registra medalhas e habilidades novas. Com `silent`, não dá recompensa (histórico antigo). */
+  syncProgress: (silent?: boolean) => Unlock[];
+  selectTitle: (id: string | undefined) => void;
 
   // --- Treino em andamento ---
   /** Começa um treino a partir do plano (substitui qualquer treino em andamento). */
@@ -179,7 +205,9 @@ export const useStore = create<State & Actions>()(
           get().settle();
           const { sessions, exercises } = get();
           const records = detectRecords(sessions, draft, exercises);
-          const levelBefore = levelInfo(totalXp(sessions)).level;
+          const levelBefore = levelInfo(playerXp(sessions, get().profile)).level;
+          const sessionDate = new Date(draft.date);
+          const missionsBefore = get().getMissions(sessionDate);
           const bonuses = xpBonuses(xpForSession(draft), records.length, get().streakWeeks());
           const session = get().logSession(draft, bonuses);
           const { profile, completion } = checkWeekCompletion({
@@ -190,13 +218,100 @@ export const useStore = create<State & Actions>()(
             goalForWeek: get().goalForWeek,
           });
           if (completion) set({ profile });
-          return { session, records, levelBefore, completion };
+          const unlocks = get().syncProgress();
+          const missionsAfter = get().getMissions(sessionDate);
+          const wasDone = new Set([...missionsBefore.daily, ...missionsBefore.weekly].filter((m) => m.done).map((m) => m.id));
+          const missionsDone = [...missionsAfter.daily, ...missionsAfter.weekly].filter((m) => m.done && !m.claimed && !wasDone.has(m.id));
+          return { session, records, levelBefore, completion, unlocks, missionsDone };
         },
+
+        getMissions: (date = new Date()) => {
+          const { sessions, profile, workouts } = get();
+          const plan = get().getWeekPlan(weekStartISO(date));
+          const planned = plan.days[dayIndex(date)].map((id) => workouts.find((w) => w.id === id)?.modality).filter((m) => m !== undefined);
+          const claimed = profile.claimedMissions ?? [];
+          return {
+            daily: dailyMissions({ date, sessions, planned, claimed, manualDone: profile.manualMissions ?? [] }),
+            weekly: weeklyMissions({ date, sessions, claimed }),
+          };
+        },
+
+        claimMission: (id) => {
+          const { daily, weekly } = get().getMissions();
+          const m = [...daily, ...weekly].find((x) => x.id === id);
+          if (!m || !m.done || m.claimed) return null;
+          set((st) => ({
+            profile: {
+              ...st.profile,
+              extraXp: (st.profile.extraXp ?? 0) + m.xp,
+              coins: st.profile.coins + m.coins,
+              claimedMissions: [...(st.profile.claimedMissions ?? []), id].slice(-300),
+            },
+          }));
+          get().syncProgress();
+          return { xp: m.xp, coins: m.coins };
+        },
+
+        toggleManualMission: (id) =>
+          set((st) => {
+            const list = st.profile.manualMissions ?? [];
+            return { profile: { ...st.profile, manualMissions: list.includes(id) ? list.filter((x) => x !== id) : [...list, id].slice(-100) } };
+          }),
+
+        claimBoss: () => {
+          const { sessions, profile } = get();
+          const boss = bossFor(new Date(), sessions, profile.bossesClaimed ?? []);
+          if (!boss.defeated || boss.claimed) return null;
+          set((st) => ({
+            profile: {
+              ...st.profile,
+              extraXp: (st.profile.extraXp ?? 0) + BOSS_REWARD.xp,
+              coins: st.profile.coins + BOSS_REWARD.coins,
+              bossesClaimed: [...(st.profile.bossesClaimed ?? []), boss.month],
+            },
+          }));
+          return { ...BOSS_REWARD, unlocks: get().syncProgress() };
+        },
+
+        syncProgress: (silent = false) => {
+          const { sessions, profile } = get();
+          const level = levelInfo(playerXp(sessions, profile)).level;
+          const ach = unlockedAchievements({ sessions, streakWeeks: get().streakWeeks(), level, bossesDefeated: (profile.bossesClaimed ?? []).length });
+          const known = new Set(profile.achievements ?? []);
+          const knownSkills = new Set(profile.skills ?? []);
+          const newAch = ACHIEVEMENTS.filter((a) => ach.has(a.id) && !known.has(a.id));
+          const newSkills = skillTree(sessions).filter((n) => n.status === 'feito' && !knownSkills.has(n.id));
+          if (newAch.length === 0 && newSkills.length === 0) return [];
+
+          const unlocks: Unlock[] = [
+            ...newAch.map((a) => ({ kind: 'medalha' as const, emoji: a.emoji, name: a.name, rarity: a.rarity, xp: RARITY[a.rarity].xp, coins: RARITY[a.rarity].coins })),
+            ...newSkills.map((n) => ({ kind: 'habilidade' as const, emoji: n.emoji, name: n.name, ...SKILL_REWARD })),
+          ];
+          const xp = silent ? 0 : unlocks.reduce((a, u) => a + u.xp, 0);
+          const coins = silent ? 0 : unlocks.reduce((a, u) => a + u.coins, 0);
+          set((st) => ({
+            profile: {
+              ...st.profile,
+              extraXp: (st.profile.extraXp ?? 0) + xp,
+              coins: st.profile.coins + coins,
+              achievements: [...known, ...newAch.map((a) => a.id)],
+              skills: [...knownSkills, ...newSkills.map((n) => n.id)],
+            },
+          }));
+          return silent ? [] : unlocks;
+        },
+
+        selectTitle: (id) => set((st) => ({ profile: { ...st.profile, selectedTitle: id } })),
 
         settle: () => {
           const { profile, sessions, goalForWeek } = get();
           const next = settleWeeks({ profile, sessions, goalForWeek });
           if (next) set({ profile: next });
+          // Primeira vez com medalhas/habilidades: registra o que já foi conquistado, sem recompensa.
+          if (!get().profile.progressInitialized) {
+            get().syncProgress(true);
+            set((st) => ({ profile: { ...st.profile, progressInitialized: true } }));
+          }
         },
 
         openChest: () => {
@@ -332,6 +447,13 @@ export const useStore = create<State & Actions>()(
       name: 'fitquest-v1',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
+      // Dados salvos antes de uma atualização ganham os exercícios novos do app.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<State>;
+        const merged = { ...current, ...p };
+        if (p.exercises) merged.exercises = [...p.exercises, ...SEED_EXERCISES.filter((e) => !p.exercises!.some((x) => x.id === e.id))];
+        return merged;
+      },
       partialize: (s) => ({
         profile: s.profile,
         exercises: s.exercises,

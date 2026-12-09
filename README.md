@@ -30,4 +30,5 @@ O app é construído em etapas. Veja o andamento, as regras de XP e a estrutura 
 - [x] Etapa 2: planejador semanal, editor de treinos e biblioteca de exercícios
 - [x] Etapa 3: treino ativo (cronômetro, timer de descanso, séries, recordes)
 - [x] Etapa 4: bônus de XP, baú semanal, escudos de sequência e animação de nível
-- [ ] Etapas 5 a 7: missões, conquistas, gráficos e motivação
+- [x] Etapa 5: missões, chefão do mês, medalhas, árvore de habilidades e títulos
+- [ ] Etapas 6 e 7: gráficos de progresso e motivação

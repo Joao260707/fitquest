@@ -23,6 +23,12 @@ export const SEED_EXERCISES: Exercise[] = [
   { id: 'prancha', name: 'Prancha', modality: 'calistenia', muscles: ['Abdômen'], description: 'Segure o corpo reto apoiado nos antebraços.', timed: true },
   { id: 'l-sit', name: 'L-sit', modality: 'calistenia', muscles: ['Abdômen', 'Tríceps'], description: 'Apoiado nas mãos, pernas estendidas à frente.', timed: true },
   { id: 'parada-de-maos', name: 'Parada de mãos na parede', modality: 'calistenia', muscles: ['Ombro', 'Core'], description: 'De ponta-cabeça apoiado na parede.', timed: true },
+  { id: 'muscle-up', name: 'Muscle-up', modality: 'calistenia', muscles: ['Costas', 'Peito', 'Tríceps'], description: 'Barra explosiva que passa o peito por cima da barra e termina com uma paralela.', progressionGroup: 'barra', progressionLevel: 3 },
+  { id: 'front-lever', name: 'Front lever', modality: 'calistenia', muscles: ['Costas', 'Core'], description: 'Pendurado na barra, corpo reto na horizontal, de frente para cima.', timed: true, progressionGroup: 'barra', progressionLevel: 4 },
+  { id: 'flexao-um-braco', name: 'Flexão de um braço', modality: 'calistenia', muscles: ['Peito', 'Tríceps', 'Core'], description: 'Flexão apoiada em uma mão, pés afastados.', progressionGroup: 'flexao', progressionLevel: 4 },
+  { id: 'hspu', name: 'Flexão em parada de mãos', modality: 'calistenia', muscles: ['Ombro', 'Tríceps'], description: 'Na parada de mãos (pode ser na parede), desça a cabeça até o chão e empurre.' },
+  { id: 'tuck-planche', name: 'Tuck planche', modality: 'calistenia', muscles: ['Ombro', 'Core'], description: 'Apoiado nas mãos, joelhos no peito, pés fora do chão.', timed: true, progressionGroup: 'planche', progressionLevel: 1 },
+  { id: 'planche', name: 'Planche', modality: 'calistenia', muscles: ['Ombro', 'Core', 'Peito'], description: 'Corpo reto na horizontal, apoiado só nas mãos.', timed: true, progressionGroup: 'planche', progressionLevel: 3 },
 ];
 
 export const SEED_WORKOUTS: Workout[] = [

@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { sessionSummary } from '@/lib/format';
-import { levelInfo, totalXp, xpForSession } from '@/lib/gamification';
+import { RARITY } from '@/lib/achievements';
+import { levelInfo, playerXp, xpForSession } from '@/lib/gamification';
 import { colors, modalityInfo } from '@/lib/theme';
 import type { FinishResult } from '@/store/useStore';
 import { useStore } from '@/store/useStore';
@@ -14,10 +15,11 @@ import { BigButton, Card, ProgressBar, Screen, styles } from '../ui';
 
 export function WorkoutResult({ result, title }: { result: FinishResult; title: string }) {
   const sessions = useStore((s) => s.sessions);
-  const lvl = levelInfo(totalXp(sessions));
+  const profile = useStore((s) => s.profile);
+  const lvl = levelInfo(playerXp(sessions, profile));
   const leveledUp = lvl.level > result.levelBefore;
   const [showLevelUp, setShowLevelUp] = useState(leveledUp);
-  const { session, records, completion } = result;
+  const { session, records, completion, unlocks, missionsDone } = result;
   const info = modalityInfo[session.modality];
   const coins = Math.round(session.xp / 10);
   const baseXp = xpForSession(session);
@@ -70,6 +72,36 @@ export function WorkoutResult({ result, title }: { result: FinishResult; title: 
               <Text style={{ fontWeight: '800' }}>{r.label}:</Text> {r.detail}
             </Text>
           ))}
+        </Card>
+      ) : null}
+
+      {unlocks.length ? (
+        <Card style={{ borderColor: colors.xp, backgroundColor: colors.xp + '14' }}>
+          <Text style={[styles.h3, { color: colors.xp }]}>✨ Desbloqueado!</Text>
+          {unlocks.map((u, i) => (
+            <View key={i} style={[styles.row, { paddingVertical: 4 }]}>
+              <Text style={{ fontSize: 30 }}>{u.emoji}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.body, { fontWeight: '800' }]}>{u.name}</Text>
+                <Text style={[styles.small, u.rarity && { color: RARITY[u.rarity].color, fontWeight: '700' }]}>
+                  {u.kind === 'medalha' ? `Medalha ${RARITY[u.rarity!].label.toLowerCase()}` : 'Habilidade de calistenia'}
+                </Text>
+              </View>
+              <Text style={{ color: colors.xp, fontWeight: '800' }}>+{u.xp} XP</Text>
+            </View>
+          ))}
+        </Card>
+      ) : null}
+
+      {missionsDone.length ? (
+        <Card style={{ borderColor: colors.success }}>
+          <Text style={[styles.h3, { color: colors.success }]}>🎯 Missões cumpridas</Text>
+          {missionsDone.map((m) => (
+            <Text key={m.id} style={styles.body}>
+              {m.emoji} {m.title} <Text style={{ color: colors.xp }}>· +{m.xp} XP</Text>
+            </Text>
+          ))}
+          <Text style={styles.small}>Resgate as recompensas na tela inicial ou em Conquistas.</Text>
         </Card>
       ) : null}
 

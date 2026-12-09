@@ -5,11 +5,14 @@ import { Pressable, Text, View } from 'react-native';
 
 import { SmallButton } from '@/components/forms';
 import { ChestModal } from '@/components/rewards/ChestModal';
-import { BigButton, Card, ComingSoon, ModalityIcon, ProgressBar, Screen, SectionTitle, styles } from '@/components/ui';
+import { BossCard, MissionList } from '@/components/progress';
+import { BigButton, Card, ModalityIcon, ProgressBar, Screen, SectionTitle, styles } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
 import { DAY_LABELS, dayIndex, toISODate, weekStartISO } from '@/lib/dates';
 import { workoutSummary } from '@/lib/format';
-import { ATTRIBUTE_SCALE, avatarForLevel, computeStreak, levelInfo, titleForLevel, totalXp, xpByModality } from '@/lib/gamification';
+import { bossFor } from '@/lib/bosses';
+import { ATTRIBUTE_SCALE, avatarForLevel, computeStreak, levelInfo, playerXp, xpByModality } from '@/lib/gamification';
+import { attributeLevels, displayTitle } from '@/lib/titles';
 import { MAX_SHIELDS, streakBonusRate, weeksToNextShield } from '@/lib/rewards';
 import { colors, modalityInfo, radius } from '@/lib/theme';
 import { activeElapsedMs, MODALITIES } from '@/lib/types';
@@ -24,7 +27,7 @@ const QUOTES = [
 ];
 
 export default function HomeScreen() {
-  const { profile, sessions, workouts, exercises, getWeekPlan, goalForWeek, active, settle, dismissNotice } = useStore();
+  const { profile, sessions, workouts, exercises, getWeekPlan, goalForWeek, active, settle, dismissNotice, getMissions } = useStore();
   const [chestOpen, setChestOpen] = useState(false);
   const pendingChests = profile.pendingChests?.length ?? 0;
 
@@ -41,7 +44,7 @@ export default function HomeScreen() {
   const todaysWorkouts = plan.days[dayIndex(today)].map((id) => workouts.find((w) => w.id === id)).filter((w) => w !== undefined);
   const doneToday = new Set(sessions.filter((s) => toISODate(new Date(s.date)) === todayISO).map((s) => s.workoutId));
 
-  const xp = useMemo(() => totalXp(sessions), [sessions]);
+  const xp = playerXp(sessions, profile);
   const lvl = levelInfo(xp);
   const attrs = useMemo(() => xpByModality(sessions), [sessions]);
   const streak = useMemo(() => computeStreak(sessions, goalForWeek, today, profile.protectedWeeks), [sessions, goalForWeek, profile.protectedWeeks]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -58,7 +61,7 @@ export default function HomeScreen() {
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={styles.muted}>Olá, {profile.name}!</Text>
           <Text style={styles.h2}>
-            Nível {lvl.level} · <Text style={{ color: colors.xp }}>{titleForLevel(lvl.level)}</Text>
+            Nível {lvl.level} · <Text style={{ color: colors.xp }}>{displayTitle(profile.selectedTitle, attributeLevels(attrs), lvl.level)}</Text>
           </Text>
           <ProgressBar progress={lvl.progress} color={colors.xp} />
           <Text style={styles.small}>
@@ -187,6 +190,10 @@ export default function HomeScreen() {
       ) : null}
       <SmallButton label="Registrar atividade feita fora do app" icon="create-outline" onPress={() => router.push('/registrar')} />
 
+      {/* Missões e chefão */}
+      <MissionList title="🎯 Missões de hoje" missions={getMissions().daily} />
+      <BossCard boss={bossFor(today, sessions, profile.bossesClaimed ?? [])} compact onPress={() => router.push({ pathname: '/conquistas', params: { aba: 'chefao' } })} />
+
       {/* Atributos */}
       <SectionTitle>Atributos</SectionTitle>
       <Card style={{ gap: 14 }}>
@@ -209,9 +216,6 @@ export default function HomeScreen() {
         })}
       </Card>
 
-      {/* Missões */}
-      <SectionTitle>Missões diárias</SectionTitle>
-      <ComingSoon stage="Etapa 5" items={['Missões diárias e semanais com recompensa de XP e moedas', 'Chefão do mês com barra de vida']} />
     </Screen>
   );
 }

@@ -121,6 +121,20 @@ export interface Profile {
   lastSettledWeek?: string;
   /** Avisos para mostrar na tela inicial. */
   notices?: Notice[];
+  /** XP ganho fora dos treinos (missões, medalhas, chefões, habilidades). */
+  extraXp?: number;
+  claimedMissions?: string[];
+  /** Missões manuais marcadas como feitas (ex.: alongar). */
+  manualMissions?: string[];
+  /** Meses (YYYY-MM) cujo chefão foi derrotado e a recompensa coletada. */
+  bossesClaimed?: string[];
+  /** Medalhas já desbloqueadas (e recompensadas). */
+  achievements?: string[];
+  /** Habilidades da árvore já desbloqueadas (e recompensadas). */
+  skills?: string[];
+  selectedTitle?: string;
+  /** Medalhas e habilidades do histórico antigo já foram registradas sem recompensa. */
+  progressInitialized?: boolean;
 }
 
 export function isStrength(w: Workout): w is StrengthWorkout {

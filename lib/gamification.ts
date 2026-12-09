@@ -60,6 +60,11 @@ export function totalXp(sessions: Session[]): number {
   return sessions.reduce((acc, s) => acc + s.xp, 0);
 }
 
+/** XP total do jogador: treinos + extras (missões, medalhas, chefões). */
+export function playerXp(sessions: Session[], profile: { extraXp?: number }): number {
+  return totalXp(sessions) + (profile.extraXp ?? 0);
+}
+
 export function xpByModality(sessions: Session[]): Record<Modality, number> {
   const r = Object.fromEntries(MODALITIES.map((m) => [m, 0])) as Record<Modality, number>;
   for (const s of sessions) r[s.modality] += s.xp;

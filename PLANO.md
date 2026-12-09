@@ -28,6 +28,13 @@ components/workout/   treino ativo: séries, cardio, timer de descanso, tela de 
 lib/history.ts        "última vez", recordes pessoais, 1RM estimado
 lib/rewards.ts        bônus de XP, baú, escudos e fechamento de semanas
 components/rewards/   animações: subida de nível, baú, contador de XP
+components/progress.tsx  missões, chefão, medalhas, árvore de habilidades, títulos
+lib/metrics.ts        medidas de sessões (km, séries, tonelagem, semana/mês)
+lib/missions.ts       missões diárias e semanais
+lib/bosses.ts         chefão do mês
+lib/skilltree.ts      árvore de habilidades de calistenia
+lib/achievements.ts   medalhas e raridades
+lib/titles.ts         títulos por modalidade
 tests/                testes das regras (npm test)
 lib/planner.ts        gerador de semana sugerida
 lib/types.ts          modelo de dados (Exercise, Workout, WeekPlan, Session…)
@@ -47,8 +54,13 @@ store/useStore.ts     estado global salvo no aparelho
 - **Bônus de XP**: +25 por recorde pessoal; sequência dá +5% por semana (máximo +50%).
 - **Baú semanal**: ao bater a meta da semana. Dá 30 a 80 moedas (+5 por semana de sequência, até +50) e 15% de chance de escudo.
 - **Escudos**: 1 a cada 4 semanas seguidas (máximo 3). Numa semana sem a meta, um escudo é usado automaticamente e a sequência continua.
+- **Missões**: 3 diárias e 3 semanais, sorteadas de forma estável pela data. Ao cumprir, aparece o botão "Resgatar" (diária: 15 a 50 XP; semanal: 120 a 150 XP, mais moedas). Algumas são marcadas à mão (ex.: alongar).
+- **Chefão do mês**: 3000 de vida. Cada treino causa dano igual ao XP base; a modalidade fraqueza do chefão causa o dobro. Derrotado: +300 XP e +150 moedas.
+- **Medalhas**: 24 medalhas em 4 raridades (comum 20 XP/10 🪙, rara 50/25, épica 100/50, lendária 250/120). As já conquistadas no histórico na primeira abertura são registradas sem dar recompensa.
+- **Árvore de habilidades**: 4 ramos de calistenia (puxar, empurrar, pernas, core). Uma habilidade só libera quando todas as anteriores do ramo foram feitas. Cada uma dá +50 XP e +20 moedas.
+- **Títulos**: ganhos pelo nível de cada atributo (3, 6, 10) e por combinações (Triatleta, Atleta Completo). Escolha o título exibido na aba Conquistas.
 
-Testes das regras de recompensa: `npm test`.
+Testes das regras: `npm test`.
 
 ## Etapas
 
@@ -56,7 +68,7 @@ Testes das regras de recompensa: `npm test`.
 - [x] **Etapa 2: planejador semanal.** Navegar entre semanas, meta semanal, adicionar, mover e remover treinos por dia (toque no treino e escolha o dia), "Gerar semana" (prioriza o atributo mais fraco e coloca o treino longo no sábado), copiar para a próxima semana, criar, editar e excluir treinos, e biblioteca de exercícios com exercícios próprios. Semanas sem plano repetem a última planejada.
 - [x] **Etapa 3: treino ativo.** Cronômetro com pausa, marcar cada série (pré-preenchida com o planejado e editável), adicionar ou remover séries, timer de descanso automático com vibração (−15/+15/pular), "Última vez: 4×10 · 60 kg", tela sempre ligada, treino em andamento salvo no aparelho (sobrevive a fechar o app), cardio com distância e ritmo ao vivo, recordes pessoais no final e registro manual de atividades (hoje, ontem, anteontem).
 - [x] **Etapa 4: gamificação principal.** Bônus de XP por recorde e por sequência (com detalhamento na tela de resultado), baú semanal com animação, escudos que protegem a sequência automaticamente, avisos na tela inicial (escudo usado, sequência perdida, escudo ganho), animação de subida de nível com confete e novo título, e contador de XP animado.
-- [ ] **Etapa 5: missões e conquistas.** Missões diárias e semanais, chefão do mês, medalhas por raridade, árvore de habilidades de calistenia, títulos por modalidade.
+- [x] **Etapa 5: missões e conquistas.** Missões diárias e semanais, chefão do mês, medalhas por raridade, árvore de habilidades de calistenia, títulos por modalidade.
 - [ ] **Etapa 6: progresso.** Gráficos (carga, 1RM, ritmo, volume), radar de atributos, mural de PRs, mapa de calor anual, fotos e medidas.
 - [ ] **Etapa 7: motivação e extras.** Notificações com personalidade, contrato da semana, modo "só 10 minutos", previsão do tempo, recuperação (sono e energia), avatar personalizável, exportar CSV e backup.
 - [ ] **Fase 2:** Strava, Apple Health, Google Fit, amigos e ranking, sincronização na nuvem.
