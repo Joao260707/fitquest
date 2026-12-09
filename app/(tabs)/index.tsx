@@ -3,12 +3,14 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { SmallButton } from '@/components/forms';
 import { BigButton, Card, ComingSoon, ModalityIcon, ProgressBar, Screen, SectionTitle, styles } from '@/components/ui';
+import { useNow } from '@/hooks/useNow';
 import { DAY_LABELS, dayIndex, toISODate, weekStartISO } from '@/lib/dates';
 import { workoutSummary } from '@/lib/format';
 import { ATTRIBUTE_SCALE, avatarForLevel, computeStreak, levelInfo, titleForLevel, totalXp, xpByModality } from '@/lib/gamification';
 import { colors, modalityInfo, radius } from '@/lib/theme';
-import { MODALITIES } from '@/lib/types';
+import { activeElapsedMs, MODALITIES } from '@/lib/types';
 import { useStore } from '@/store/useStore';
 
 const QUOTES = [
@@ -20,7 +22,9 @@ const QUOTES = [
 ];
 
 export default function HomeScreen() {
-  const { profile, sessions, workouts, exercises, getWeekPlan, goalForWeek } = useStore();
+  const { profile, sessions, workouts, exercises, getWeekPlan, goalForWeek, active } = useStore();
+  const activeWorkout = active ? workouts.find((w) => w.id === active.workoutId) : undefined;
+  const now = useNow(30000, !!active);
 
   const today = new Date();
   const todayISO = toISODate(today);
@@ -53,6 +57,24 @@ export default function HomeScreen() {
           </Text>
         </View>
       </View>
+
+      {/* Treino em andamento */}
+      {active && activeWorkout ? (
+        <Pressable onPress={() => router.push(`/treino/${active.workoutId}`)} accessibilityRole="button">
+          <Card style={{ backgroundColor: colors.success + '22', borderColor: colors.success }}>
+            <View style={styles.row}>
+              <Text style={{ fontSize: 28 }}>{active.pausedAt ? '⏸️' : '⏱️'}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.h3, { color: colors.success }]}>Treino em andamento</Text>
+                <Text style={styles.small}>
+                  {activeWorkout.name} · {Math.floor(activeElapsedMs(active, now) / 60000)} min
+                </Text>
+              </View>
+              <Text style={{ color: colors.success, fontWeight: '800' }}>Continuar ›</Text>
+            </View>
+          </Card>
+        </Pressable>
+      ) : null}
 
       {/* Sequência + moedas */}
       <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -110,9 +132,10 @@ export default function HomeScreen() {
           );
         })
       )}
-      {nextWorkout ? (
+      {nextWorkout && !active ? (
         <BigButton label="Começar treino" icon="play" onPress={() => router.push(`/treino/${nextWorkout.id}`)} />
       ) : null}
+      <SmallButton label="Registrar atividade feita fora do app" icon="create-outline" onPress={() => router.push('/registrar')} />
 
       {/* Atributos */}
       <SectionTitle>Atributos</SectionTitle>

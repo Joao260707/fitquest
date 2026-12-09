@@ -21,8 +21,11 @@ app/                  telas (cada arquivo é uma rota)
   treino/[id].tsx     tela de um treino (modal)
   treinos/            lista de treinos e editor (treinos/editar?id=…)
   exercicios.tsx      biblioteca de exercícios
+  registrar.tsx       registro manual de atividade
 components/ui.tsx     componentes visuais (Card, ProgressBar, BigButton…)
 components/forms.tsx  formulários (Sheet, campos, Stepper, Segmented…)
+components/workout/   treino ativo: séries, cardio, timer de descanso, tela de resultado
+lib/history.ts        "última vez", recordes pessoais, 1RM estimado
 lib/planner.ts        gerador de semana sugerida
 lib/types.ts          modelo de dados (Exercise, Workout, WeekPlan, Session…)
 lib/gamification.ts   XP, níveis, atributos, títulos, avatar, sequência
@@ -43,7 +46,7 @@ store/useStore.ts     estado global salvo no aparelho
 
 - [x] **Etapa 1: estrutura.** Navegação em 5 abas, modelo de dados, armazenamento offline, dados de exemplo, tela inicial com avatar, nível, sequência, treino do dia e atributos, e conclusão de treino com XP.
 - [x] **Etapa 2: planejador semanal.** Navegar entre semanas, meta semanal, adicionar, mover e remover treinos por dia (toque no treino e escolha o dia), "Gerar semana" (prioriza o atributo mais fraco e coloca o treino longo no sábado), copiar para a próxima semana, criar, editar e excluir treinos, e biblioteca de exercícios com exercícios próprios. Semanas sem plano repetem a última planejada.
-- [ ] **Etapa 3: treino ativo.** Cronômetro, timer de descanso com vibração, marcar séries, ajustar carga e repetições, "última vez você fez…", registro manual de atividade externa.
+- [x] **Etapa 3: treino ativo.** Cronômetro com pausa, marcar cada série (pré-preenchida com o planejado e editável), adicionar ou remover séries, timer de descanso automático com vibração (−15/+15/pular), "Última vez: 4×10 · 60 kg", tela sempre ligada, treino em andamento salvo no aparelho (sobrevive a fechar o app), cardio com distância e ritmo ao vivo, recordes pessoais no final e registro manual de atividades (hoje, ontem, anteontem).
 - [ ] **Etapa 4: gamificação core.** Refinar XP (bônus de recorde e sequência), escudos de sequência, animação de level-up, baú semanal.
 - [ ] **Etapa 5: missões e conquistas.** Missões diárias e semanais, chefão do mês, medalhas por raridade, árvore de habilidades de calistenia, títulos por modalidade.
 - [ ] **Etapa 6: progresso.** Gráficos (carga, 1RM, ritmo, volume), radar de atributos, mural de PRs, mapa de calor anual, fotos e medidas.

@@ -3,10 +3,11 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { addDays, dayIndex, parseISODate, toISODate, weekStartISO } from '@/lib/dates';
-import { xpForSession } from '@/lib/gamification';
+import { levelInfo, totalXp, xpForSession } from '@/lib/gamification';
 import { emptyDays, generateWeek } from '@/lib/planner';
 import { defaultWeekPlan, SEED_EXERCISES, SEED_WORKOUTS, seedSessions, seedWeekPlans } from '@/lib/seed';
-import type { DayIndex, Exercise, Profile, Session, WeekPlan, Workout } from '@/lib/types';
+import { detectRecords, type PersonalRecord } from '@/lib/history';
+import { activeElapsedMs, isStrength, type ActiveWorkout, type DayIndex, type Exercise, type Profile, type Session, type WeekPlan, type Workout } from '@/lib/types';
 
 export const DEFAULT_WEEKLY_GOAL = 4;
 
@@ -16,11 +17,29 @@ interface State {
   workouts: Workout[];
   weekPlans: Record<string, WeekPlan>;
   sessions: Session[];
+  active: ActiveWorkout | null;
+}
+
+export interface FinishResult {
+  session: Session;
+  records: PersonalRecord[];
+  levelBefore: number;
 }
 
 interface Actions {
   /** Registra uma sessão e calcula o XP. Retorna a sessão criada. */
   logSession: (s: Omit<Session, 'id' | 'xp'>) => Session;
+
+  // --- Treino em andamento ---
+  /** Começa um treino a partir do plano (substitui qualquer treino em andamento). */
+  startWorkout: (workoutId: string) => void;
+  updateActive: (fn: (a: ActiveWorkout) => ActiveWorkout) => void;
+  togglePause: () => void;
+  /** Salva uma sessão já pronta (registro manual), com detecção de recordes. */
+  commitSession: (draft: Omit<Session, 'id' | 'xp'>) => FinishResult;
+  /** Salva o treino em andamento como sessão. Séries não marcadas são ignoradas. */
+  finishActive: () => FinishResult | null;
+  discardActive: () => void;
 
   // --- Planejamento semanal ---
   /** Plano da semana. Se não existir, repete a última semana planejada (ou um plano vazio). */
@@ -56,6 +75,7 @@ function initialState(): State {
     workouts: SEED_WORKOUTS,
     weekPlans: seedWeekPlans(),
     sessions: seedSessions(),
+    active: null,
   };
 }
 
@@ -86,6 +106,67 @@ export const useStore = create<State & Actions>()(
           }));
           return session;
         },
+
+        startWorkout: (workoutId) => {
+          const w = get().workouts.find((x) => x.id === workoutId);
+          if (!w) return;
+          const base = { workoutId, modality: w.modality, startedAt: Date.now(), pausedMs: 0 };
+          let active: ActiveWorkout;
+          if (isStrength(w)) {
+            active = {
+              ...base,
+              blocks: w.blocks.map((b) => ({
+                exerciseId: b.exerciseId,
+                restSec: b.restSec,
+                sets: Array.from({ length: b.sets }, () => ({ reps: b.reps, durationSec: b.durationSec, weightKg: b.weightKg, done: false })),
+              })),
+            };
+          } else if (w.modality === 'natacao') {
+            active = { ...base, distanceM: w.distanceM };
+          } else {
+            active = { ...base, distanceKm: w.distanceKm, elevationM: w.modality === 'ciclismo' ? w.elevationM : undefined };
+          }
+          set({ active });
+        },
+
+        updateActive: (fn) => set((st) => (st.active ? { active: fn(st.active) } : {})),
+
+        togglePause: () =>
+          set((st) => {
+            const a = st.active;
+            if (!a) return {};
+            const now = Date.now();
+            if (a.pausedAt) return { active: { ...a, pausedMs: a.pausedMs + (now - a.pausedAt), pausedAt: undefined } };
+            return { active: { ...a, pausedAt: now, rest: undefined } };
+          }),
+
+        finishActive: () => {
+          const a = get().active;
+          if (!a) return null;
+          const durationMin = Math.max(1, Math.round(activeElapsedMs(a) / 60000));
+          const base = { date: new Date().toISOString(), modality: a.modality, workoutId: a.workoutId, durationMin };
+          const draft: Omit<Session, 'id' | 'xp'> = a.blocks
+            ? {
+                ...base,
+                sets: a.blocks.flatMap((b) =>
+                  b.sets.filter((x) => x.done).map((x) => ({ exerciseId: b.exerciseId, reps: x.reps, durationSec: x.durationSec, weightKg: x.weightKg || undefined })),
+                ),
+              }
+            : { ...base, distanceKm: a.distanceKm, distanceM: a.distanceM, elevationM: a.elevationM };
+          const result = get().commitSession(draft);
+          set({ active: null });
+          return result;
+        },
+
+        commitSession: (draft) => {
+          const { sessions, exercises } = get();
+          const records = detectRecords(sessions, draft, exercises);
+          const levelBefore = levelInfo(totalXp(sessions)).level;
+          const session = get().logSession(draft);
+          return { session, records, levelBefore };
+        },
+
+        discardActive: () => set({ active: null }),
 
         getWeekPlan: (weekStart) => {
           const plans = get().weekPlans;
@@ -201,6 +282,7 @@ export const useStore = create<State & Actions>()(
         workouts: s.workouts,
         weekPlans: s.weekPlans,
         sessions: s.sessions,
+        active: s.active,
       }),
     },
   ),

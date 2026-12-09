@@ -106,3 +106,38 @@ export interface Profile {
 export function isStrength(w: Workout): w is StrengthWorkout {
   return w.modality === 'musculacao' || w.modality === 'calistenia';
 }
+
+// ---------- Treino em andamento ----------
+
+export interface ActiveSet {
+  reps?: number;
+  durationSec?: number;
+  weightKg?: number;
+  done: boolean;
+}
+
+export interface ActiveBlock {
+  exerciseId: string;
+  restSec: number;
+  sets: ActiveSet[];
+}
+
+/** Treino em andamento. Tempos são timestamps (ms) para sobreviver ao app fechado. */
+export interface ActiveWorkout {
+  workoutId: string;
+  modality: Modality;
+  startedAt: number;
+  /** Tempo total já pausado (ms). */
+  pausedMs: number;
+  /** Quando foi pausado, se estiver pausado agora. */
+  pausedAt?: number;
+  blocks?: ActiveBlock[]; // musculação, calistenia
+  distanceKm?: number; // corrida, ciclismo
+  distanceM?: number; // natação
+  elevationM?: number;
+  rest?: { endsAt: number; totalSec: number; label: string };
+}
+
+export function activeElapsedMs(a: ActiveWorkout, now = Date.now()): number {
+  return Math.max(0, (a.pausedAt ?? now) - a.startedAt - a.pausedMs);
+}

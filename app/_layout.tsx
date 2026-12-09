@@ -60,11 +60,12 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
           name="treino/[id]"
-          options={{ title: 'Treino', presentation: 'modal' }}
+          options={{ title: 'Treino' }}
         />
         <Stack.Screen name="treinos/index" options={{ title: 'Meus treinos' }} />
         <Stack.Screen name="treinos/editar" options={{ title: 'Treino' }} />
         <Stack.Screen name="exercicios" options={{ title: 'Exercícios' }} />
+        <Stack.Screen name="registrar" options={{ title: 'Registrar atividade' }} />
       </Stack>
       <ConfirmHost />
     </ThemeProvider>
