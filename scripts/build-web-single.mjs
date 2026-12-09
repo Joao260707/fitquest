@@ -42,7 +42,7 @@ html = html
     '</title>',
     `</title>
     <meta name="claude:search" content="FitQuest é um app de treino gamificado, estilo RPG, para montar a semana de treinos de musculação, calistenia, corrida, ciclismo e natação. Você ganha XP, sobe de nível, mantém uma sequência semanal e acompanha o progresso. Tema escuro com cores vibrantes, pensado para celular.">
-    <style>body{background:#0B0F1A}</style>
+    <style>body{background:#05070D}#root{max-width:480px;margin:0 auto;background:#0B0F1A;box-shadow:0 0 60px #000}</style>
     <script>
       // O roteador usa o caminho da URL: começa sempre pela tela inicial.
       try { if (location.pathname !== '/') history.replaceState(null, '', '/' + location.hash); } catch (e) {}
