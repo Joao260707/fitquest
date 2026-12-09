@@ -1,0 +1,108 @@
+// Modelo de dados central do FitQuest.
+
+export type Modality = 'musculacao' | 'calistenia' | 'corrida' | 'ciclismo' | 'natacao';
+
+export const MODALITIES: Modality[] = ['musculacao', 'calistenia', 'corrida', 'ciclismo', 'natacao'];
+
+/** Modalidades baseadas em séries e repetições. */
+export type StrengthModality = 'musculacao' | 'calistenia';
+
+export interface Exercise {
+  id: string;
+  name: string;
+  modality: StrengthModality;
+  muscles: string[];
+  description: string;
+  /** Exercício conta por tempo (isometria) em vez de repetições. */
+  timed?: boolean;
+  /** Agrupa progressões de calistenia (ex.: "flexao"), ordenadas por progressionLevel. */
+  progressionGroup?: string;
+  progressionLevel?: number;
+  custom?: boolean;
+}
+
+export interface StrengthBlock {
+  exerciseId: string;
+  sets: number;
+  reps?: number;
+  durationSec?: number;
+  weightKg?: number;
+  restSec: number;
+}
+
+interface WorkoutBase {
+  id: string;
+  name: string;
+}
+
+export interface StrengthWorkout extends WorkoutBase {
+  modality: StrengthModality;
+  blocks: StrengthBlock[];
+}
+
+export type RunType = 'leve' | 'intervalado' | 'longao';
+export interface RunWorkout extends WorkoutBase {
+  modality: 'corrida';
+  distanceKm: number;
+  durationMin: number;
+  runType: RunType;
+}
+
+export interface BikeWorkout extends WorkoutBase {
+  modality: 'ciclismo';
+  distanceKm: number;
+  durationMin: number;
+  elevationM: number;
+}
+
+export type SwimStroke = 'crawl' | 'costas' | 'peito' | 'borboleta' | 'medley';
+export interface SwimWorkout extends WorkoutBase {
+  modality: 'natacao';
+  distanceM: number;
+  durationMin: number;
+  stroke: SwimStroke;
+}
+
+export type Workout = StrengthWorkout | RunWorkout | BikeWorkout | SwimWorkout;
+
+/** 0 = segunda ... 6 = domingo */
+export type DayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface WeekPlan {
+  /** Segunda-feira da semana, formato YYYY-MM-DD. */
+  weekStart: string;
+  days: Record<DayIndex, string[]>; // ids de Workout
+  /** Meta de sessões na semana (usada pela sequência). */
+  goalSessions: number;
+}
+
+export interface LoggedSet {
+  exerciseId: string;
+  reps?: number;
+  durationSec?: number;
+  weightKg?: number;
+}
+
+export interface Session {
+  id: string;
+  /** ISO datetime de quando terminou. */
+  date: string;
+  modality: Modality;
+  workoutId?: string;
+  durationMin: number;
+  sets?: LoggedSet[];
+  distanceKm?: number; // corrida, ciclismo
+  distanceM?: number; // natação
+  elevationM?: number;
+  xp: number;
+}
+
+export interface Profile {
+  name: string;
+  coins: number;
+  shields: number;
+}
+
+export function isStrength(w: Workout): w is StrengthWorkout {
+  return w.modality === 'musculacao' || w.modality === 'calistenia';
+}
