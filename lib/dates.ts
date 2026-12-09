@@ -38,6 +38,7 @@ export function addDays(d: Date, n: number): Date {
 }
 
 export function formatShortDate(iso: string): string {
-  const d = new Date(iso);
+  // "YYYY-MM-DD" sozinho seria lido como UTC e mostraria o dia anterior no Brasil.
+  const d = iso.length === 10 ? parseISODate(iso) : new Date(iso);
   return `${DAY_SHORT[dayIndex(d)]}, ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
 }

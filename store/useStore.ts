@@ -10,9 +10,9 @@ import { dailyMissions, weeklyMissions, type Mission } from '@/lib/missions';
 import { SKILL_REWARD, skillTree } from '@/lib/skilltree';
 import { checkWeekCompletion, rollChest, settleWeeks, xpBonuses, type ChestReward, type WeekCompletion } from '@/lib/rewards';
 import { emptyDays, generateWeek } from '@/lib/planner';
-import { defaultWeekPlan, SEED_EXERCISES, SEED_WORKOUTS, seedSessions, seedWeekPlans } from '@/lib/seed';
+import { defaultWeekPlan, SEED_EXERCISES, SEED_WORKOUTS, seedBody, seedSessions, seedWeekPlans } from '@/lib/seed';
 import { detectRecords, type PersonalRecord } from '@/lib/history';
-import { activeElapsedMs, isStrength, type ActiveWorkout, type DayIndex, type Exercise, type Profile, type Session, type WeekPlan, type Workout } from '@/lib/types';
+import { activeElapsedMs, isStrength, type ActiveWorkout, type BodyEntry, type DayIndex, type Exercise, type Profile, type Session, type WeekPlan, type Workout } from '@/lib/types';
 
 export const DEFAULT_WEEKLY_GOAL = 4;
 
@@ -22,6 +22,7 @@ interface State {
   workouts: Workout[];
   weekPlans: Record<string, WeekPlan>;
   sessions: Session[];
+  body: BodyEntry[];
   active: ActiveWorkout | null;
 }
 
@@ -101,6 +102,8 @@ interface Actions {
   deleteWorkout: (id: string) => void;
   saveExercise: (e: Exercise) => string;
 
+  saveBodyEntry: (e: BodyEntry) => void;
+  deleteBodyEntry: (id: string) => void;
   setProfileName: (name: string) => void;
   resetToSampleData: () => void;
   clearAllData: () => void;
@@ -113,6 +116,7 @@ function initialState(): State {
     workouts: SEED_WORKOUTS,
     weekPlans: seedWeekPlans(),
     sessions: seedSessions(),
+    body: seedBody(),
     active: null,
   };
 }
@@ -428,6 +432,13 @@ export const useStore = create<State & Actions>()(
           return id;
         },
 
+        saveBodyEntry: (e) =>
+          set((st) => ({
+            body: [...st.body.filter((x) => x.id !== e.id), e].sort((a, b) => a.date.localeCompare(b.date)),
+          })),
+
+        deleteBodyEntry: (id) => set((st) => ({ body: st.body.filter((x) => x.id !== id) })),
+
         setProfileName: (name) => set((st) => ({ profile: { ...st.profile, name } })),
 
         resetToSampleData: () => set(initialState()),
@@ -437,6 +448,7 @@ export const useStore = create<State & Actions>()(
           set({
             ...initialState(),
             sessions: [],
+            body: [],
             weekPlans: { [wk]: defaultWeekPlan(wk) },
             profile: { name: get().profile.name, coins: 0, shields: 0, lastSettledWeek: lastWeekISO() },
           });
@@ -451,6 +463,8 @@ export const useStore = create<State & Actions>()(
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<State>;
         const merged = { ...current, ...p };
+        // Medidas só existem a partir da Etapa 6: dados antigos começam sem nenhuma.
+        if (p.sessions && !p.body) merged.body = [];
         if (p.exercises) merged.exercises = [...p.exercises, ...SEED_EXERCISES.filter((e) => !p.exercises!.some((x) => x.id === e.id))];
         return merged;
       },
@@ -460,6 +474,7 @@ export const useStore = create<State & Actions>()(
         workouts: s.workouts,
         weekPlans: s.weekPlans,
         sessions: s.sessions,
+        body: s.body,
         active: s.active,
       }),
     },

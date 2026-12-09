@@ -175,3 +175,18 @@ export interface ActiveWorkout {
 export function activeElapsedMs(a: ActiveWorkout, now = Date.now()): number {
   return Math.max(0, (a.pausedAt ?? now) - a.startedAt - a.pausedMs);
 }
+
+/** Registro de medidas corporais (e foto opcional) num dia. */
+export interface BodyEntry {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  weightKg?: number;
+  bodyFatPct?: number;
+  waistCm?: number;
+  chestCm?: number;
+  armCm?: number;
+  thighCm?: number;
+  /** Foto reduzida, guardada como data URI (JPEG). */
+  photo?: string;
+}

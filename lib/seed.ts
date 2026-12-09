@@ -1,6 +1,6 @@
 import { addDays, startOfWeek, toISODate, weekStartISO } from './dates';
 import { xpForSession } from './gamification';
-import { isStrength, type DayIndex, type Exercise, type Session, type WeekPlan, type Workout } from './types';
+import { isStrength, type BodyEntry, type DayIndex, type Exercise, type Session, type WeekPlan, type Workout } from './types';
 
 export const SEED_EXERCISES: Exercise[] = [
   // Musculação
@@ -143,4 +143,22 @@ export function seedSessions(today = new Date()): Session[] {
 export function seedWeekPlans(today = new Date()): Record<string, WeekPlan> {
   const key = weekStartISO(today);
   return { [key]: defaultWeekPlan(key) };
+}
+
+/** Medidas de exemplo: uma por semana nas últimas 6 semanas, peso caindo devagar. */
+export function seedBody(today = new Date()): BodyEntry[] {
+  const weekNow = startOfWeek(today);
+  const out: BodyEntry[] = [];
+  for (let w = 6; w >= 1; w--) {
+    const i = 6 - w;
+    out.push({
+      id: `body-seed-${i}`,
+      date: toISODate(addDays(weekNow, -7 * w + 5)),
+      weightKg: Math.round((79.4 - i * 0.45 + (i % 2 ? 0.2 : 0)) * 10) / 10,
+      bodyFatPct: Math.round((19 - i * 0.3) * 10) / 10,
+      waistCm: Math.round((86 - i * 0.5) * 10) / 10,
+      armCm: Math.round((34.5 + i * 0.15) * 10) / 10,
+    });
+  }
+  return out;
 }

@@ -29,6 +29,10 @@ lib/history.ts        "última vez", recordes pessoais, 1RM estimado
 lib/rewards.ts        bônus de XP, baú, escudos e fechamento de semanas
 components/rewards/   animações: subida de nível, baú, contador de XP
 components/progress.tsx  missões, chefão, medalhas, árvore de habilidades, títulos
+components/charts.tsx linha, barras, radar e mapa de calor (react-native-svg)
+components/body.tsx   medidas corporais e fotos
+lib/stats.ts          séries dos gráficos, mapa de calor, mural de recordes
+lib/photo.ts          escolher foto e reduzir para 480 px
 lib/metrics.ts        medidas de sessões (km, séries, tonelagem, semana/mês)
 lib/missions.ts       missões diárias e semanais
 lib/bosses.ts         chefão do mês
@@ -59,6 +63,9 @@ store/useStore.ts     estado global salvo no aparelho
 - **Medalhas**: 24 medalhas em 4 raridades (comum 20 XP/10 🪙, rara 50/25, épica 100/50, lendária 250/120). As já conquistadas no histórico na primeira abertura são registradas sem dar recompensa.
 - **Árvore de habilidades**: 4 ramos de calistenia (puxar, empurrar, pernas, core). Uma habilidade só libera quando todas as anteriores do ramo foram feitas. Cada uma dá +50 XP e +20 moedas.
 - **Títulos**: ganhos pelo nível de cada atributo (3, 6, 10) e por combinações (Triatleta, Atleta Completo). Escolha o título exibido na aba Conquistas.
+- **Gráficos**: carga máxima e 1RM estimado (fórmula de Epley) por exercício, repetições ou tempo na calistenia, ritmo da corrida (min/km), velocidade do pedal (km/h), ritmo da natação (min/100 m), distâncias, minutos e tonelagem por semana. Gráficos de ritmo têm o eixo invertido: a linha sobe quando você melhora.
+- **Mapa de calor**: 53 semanas; a cor depende dos minutos no dia (até 30, 60, 90 ou mais).
+- **Medidas e fotos**: peso, gordura, cintura, peito, braço e coxa. As fotos ficam só no aparelho, reduzidas para 480 px (cerca de 40 KB cada).
 
 Testes das regras: `npm test`.
 
@@ -69,6 +76,6 @@ Testes das regras: `npm test`.
 - [x] **Etapa 3: treino ativo.** Cronômetro com pausa, marcar cada série (pré-preenchida com o planejado e editável), adicionar ou remover séries, timer de descanso automático com vibração (−15/+15/pular), "Última vez: 4×10 · 60 kg", tela sempre ligada, treino em andamento salvo no aparelho (sobrevive a fechar o app), cardio com distância e ritmo ao vivo, recordes pessoais no final e registro manual de atividades (hoje, ontem, anteontem).
 - [x] **Etapa 4: gamificação principal.** Bônus de XP por recorde e por sequência (com detalhamento na tela de resultado), baú semanal com animação, escudos que protegem a sequência automaticamente, avisos na tela inicial (escudo usado, sequência perdida, escudo ganho), animação de subida de nível com confete e novo título, e contador de XP animado.
 - [x] **Etapa 5: missões e conquistas.** Missões diárias e semanais, chefão do mês, medalhas por raridade, árvore de habilidades de calistenia, títulos por modalidade.
-- [ ] **Etapa 6: progresso.** Gráficos (carga, 1RM, ritmo, volume), radar de atributos, mural de PRs, mapa de calor anual, fotos e medidas.
+- [x] **Etapa 6: progresso.** Gráficos (carga, 1RM, ritmo, volume), radar de atributos, mural de PRs, mapa de calor anual, fotos e medidas.
 - [ ] **Etapa 7: motivação e extras.** Notificações com personalidade, contrato da semana, modo "só 10 minutos", previsão do tempo, recuperação (sono e energia), avatar personalizável, exportar CSV e backup.
 - [ ] **Fase 2:** Strava, Apple Health, Google Fit, amigos e ranking, sincronização na nuvem.

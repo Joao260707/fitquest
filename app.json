@@ -38,6 +38,13 @@
           "resizeMode": "contain",
           "backgroundColor": "#0B0F1A"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O FitQuest usa suas fotos para acompanhar a evolução do seu corpo.",
+          "cameraPermission": "O FitQuest usa a câmera para tirar fotos da sua evolução."
+        }
       ]
     ],
     "experiments": {
