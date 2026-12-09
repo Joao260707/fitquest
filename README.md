@@ -1,1 +1,32 @@
-# fitquest
+# FitQuest 🏋️🤸🏃🚴🏊
+
+App de treino **gamificado, estilo RPG**, para montar a semana de treinos de **musculação, calistenia, corrida, ciclismo e natação** e acompanhar a evolução. Cada treino dá XP, você sobe de nível, evolui o avatar, ganha moedas e mantém uma sequência semanal 🔥.
+
+<p>
+  <img src="prints/home.png" width="230" alt="Tela inicial">
+  <img src="prints/semana.png" width="230" alt="Semana">
+  <img src="prints/resultado.png" width="230" alt="Treino concluído">
+</p>
+
+## Como rodar
+
+Precisa do [Node.js](https://nodejs.org) (versão 20 ou mais nova).
+
+```bash
+npm install
+npx expo start        # escaneie o QR code com o app Expo Go no celular
+npx expo start --web  # ou abra no navegador
+```
+
+## Stack
+
+Expo (SDK 58) · Expo Router · TypeScript · Zustand + AsyncStorage (funciona offline)
+
+## Plano
+
+O app é construído em etapas. Veja o andamento, as regras de XP e a estrutura do código em [PLANO.md](PLANO.md).
+
+- [x] Etapa 1: estrutura, XP, níveis e sequência
+- [x] Etapa 2: planejador semanal, editor de treinos e biblioteca de exercícios
+- [ ] Etapa 3: treino ativo (cronômetro, timer de descanso, séries)
+- [ ] Etapas 4 a 7: missões, conquistas, gráficos e motivação
