@@ -8,16 +8,21 @@
     "scheme": "fitquest",
     "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.fitquest.app"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#3B1FA8",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.fitquest.app",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -43,7 +48,8 @@
         "expo-image-picker",
         {
           "photosPermission": "O FitQuest usa suas fotos para acompanhar a evolução do seu corpo.",
-          "cameraPermission": "O FitQuest usa a câmera para tirar fotos da sua evolução."
+          "cameraPermission": "O FitQuest usa a câmera para tirar fotos da sua evolução.",
+          "microphonePermission": false
         }
       ],
       "expo-sharing",

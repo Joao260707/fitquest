@@ -18,6 +18,27 @@ npx expo start        # escaneie o QR code com o app Expo Go no celular
 npx expo start --web  # ou abra no navegador
 ```
 
+## Instalar no Android (APK)
+
+O APK é gerado na nuvem pelo EAS, o serviço de build da Expo (o plano grátis basta). Não precisa de Android Studio.
+
+1. Crie uma conta grátis em https://expo.dev/signup
+2. Na pasta do projeto:
+
+   ```bash
+   npx eas-cli@latest login
+   npx eas-cli@latest build --platform android --profile preview
+   ```
+
+   Na primeira vez ele pergunta se pode criar o projeto na sua conta e gerar a chave de assinatura do Android: responda **sim** às duas.
+3. O build leva de 10 a 20 minutos (na fila grátis pode demorar mais). No fim aparecem um **link e um QR code**.
+4. Abra o link no celular, baixe o `.apk` e toque nele para instalar. O Android vai pedir para **permitir instalar apps desta fonte** (o navegador ou o gerenciador de arquivos): permita.
+
+Para atualizar, rode o mesmo comando de build e instale o novo APK por cima: os dados do app ficam.
+Seus dados ficam só no celular. Para trazer o que fez no navegador, use Perfil → Fazer backup e depois Restaurar backup no celular.
+
+Perfis do `eas.json`: `preview` gera o APK para instalar direto; `production` gera o pacote para a Play Store; `development` é para desenvolvimento com o app de testes.
+
 ## Stack
 
 Expo (SDK 58) · Expo Router · TypeScript · Zustand + AsyncStorage (funciona offline)
