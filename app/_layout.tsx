@@ -6,6 +6,7 @@ import 'react-native-reanimated';
 
 import { ConfirmHost } from '@/components/ConfirmHost';
 import { colors } from '@/lib/theme';
+import { setupNotificationHandler } from '@/lib/reminders';
 import { useStore } from '@/store/useStore';
 
 export { ErrorBoundary } from 'expo-router';
@@ -15,6 +16,7 @@ export const unstable_settings = {
 };
 
 SplashScreen.preventAutoHideAsync();
+setupNotificationHandler();
 
 const theme = {
   ...DarkTheme,
@@ -66,6 +68,7 @@ export default function RootLayout() {
         <Stack.Screen name="treinos/editar" options={{ title: 'Treino' }} />
         <Stack.Screen name="exercicios" options={{ title: 'Exercícios' }} />
         <Stack.Screen name="registrar" options={{ title: 'Registrar atividade' }} />
+        <Stack.Screen name="dez-minutos" options={{ title: 'Só 10 minutos' }} />
       </Stack>
       <ConfirmHost />
     </ThemeProvider>

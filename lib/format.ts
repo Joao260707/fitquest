@@ -27,6 +27,7 @@ export function workoutSummary(w: Workout, exercises: Exercise[]): string {
 }
 
 export function sessionSummary(s: Session): string {
+  if (s.title && !s.sets?.length && !s.distanceKm && !s.distanceM) return `${s.title} · ${s.durationMin} min`;
   switch (s.modality) {
     case 'musculacao':
     case 'calistenia':

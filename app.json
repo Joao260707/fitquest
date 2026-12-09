@@ -45,7 +45,9 @@
           "photosPermission": "O FitQuest usa suas fotos para acompanhar a evolução do seu corpo.",
           "cameraPermission": "O FitQuest usa a câmera para tirar fotos da sua evolução."
         }
-      ]
+      ],
+      "expo-sharing",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true

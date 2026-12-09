@@ -12,7 +12,11 @@ import { checkWeekCompletion, rollChest, settleWeeks, xpBonuses, type ChestRewar
 import { emptyDays, generateWeek } from '@/lib/planner';
 import { defaultWeekPlan, SEED_EXERCISES, SEED_WORKOUTS, seedBody, seedSessions, seedWeekPlans } from '@/lib/seed';
 import { detectRecords, type PersonalRecord } from '@/lib/history';
-import { activeElapsedMs, isStrength, type ActiveWorkout, type BodyEntry, type DayIndex, type Exercise, type Profile, type Session, type WeekPlan, type Workout } from '@/lib/types';
+import { checkContract, settleContracts, signContract } from '@/lib/contract';
+import { canBuy, shopItem, type BuyError, type ShopKind } from '@/lib/shop';
+import type { BackupData } from '@/lib/backup';
+import type { DayForecast } from '@/lib/weather';
+import { activeElapsedMs, isStrength, type ActiveWorkout, type BodyEntry, type City, type CoachId, type Contract, type RecoveryEntry, type DayIndex, type Exercise, type Profile, type Session, type WeekPlan, type Workout } from '@/lib/types';
 
 export const DEFAULT_WEEKLY_GOAL = 4;
 
@@ -23,6 +27,9 @@ interface State {
   weekPlans: Record<string, WeekPlan>;
   sessions: Session[];
   body: BodyEntry[];
+  recovery: RecoveryEntry[];
+  /** Última previsão do tempo baixada (cache de 1 hora). */
+  forecast: { key: string; fetchedAt: number; days: DayForecast[] } | null;
   active: ActiveWorkout | null;
 }
 
@@ -36,6 +43,8 @@ export interface FinishResult {
   unlocks: Unlock[];
   /** Missões que esta sessão completou (para resgatar). */
   missionsDone: Mission[];
+  /** Contrato da semana cumprido com esta sessão. */
+  contractWon?: Contract;
 }
 
 export interface Unlock {
@@ -102,6 +111,19 @@ interface Actions {
   deleteWorkout: (id: string) => void;
   saveExercise: (e: Exercise) => string;
 
+  // --- Etapa 7 ---
+  /** Assina o contrato da semana. Retorna a mensagem de erro, ou null se deu certo. */
+  signContract: (sessions: number, stake: number) => string | null;
+  saveRecovery: (e: RecoveryEntry) => void;
+  buyItem: (id: string) => BuyError | null;
+  equipItem: (kind: ShopKind, id: string | undefined) => void;
+  setCoach: (id: CoachId) => void;
+  setReminders: (r: { enabled: boolean; hour: number }) => void;
+  setCity: (c: City | undefined) => void;
+  setForecast: (f: State['forecast']) => void;
+  exportData: () => BackupData;
+  restoreBackup: (d: BackupData) => void;
+
   saveBodyEntry: (e: BodyEntry) => void;
   deleteBodyEntry: (id: string) => void;
   setProfileName: (name: string) => void;
@@ -117,6 +139,8 @@ function initialState(): State {
     weekPlans: seedWeekPlans(),
     sessions: seedSessions(),
     body: seedBody(),
+    recovery: [],
+    forecast: null,
     active: null,
   };
 }
@@ -222,11 +246,13 @@ export const useStore = create<State & Actions>()(
             goalForWeek: get().goalForWeek,
           });
           if (completion) set({ profile });
+          const contract = checkContract(get().profile, get().sessions, sessionDate);
+          if (contract) set({ profile: contract.profile });
           const unlocks = get().syncProgress();
           const missionsAfter = get().getMissions(sessionDate);
           const wasDone = new Set([...missionsBefore.daily, ...missionsBefore.weekly].filter((m) => m.done).map((m) => m.id));
           const missionsDone = [...missionsAfter.daily, ...missionsAfter.weekly].filter((m) => m.done && !m.claimed && !wasDone.has(m.id));
-          return { session, records, levelBefore, completion, unlocks, missionsDone };
+          return { session, records, levelBefore, completion, unlocks, missionsDone, contractWon: contract?.won };
         },
 
         getMissions: (date = new Date()) => {
@@ -311,6 +337,8 @@ export const useStore = create<State & Actions>()(
           const { profile, sessions, goalForWeek } = get();
           const next = settleWeeks({ profile, sessions, goalForWeek });
           if (next) set({ profile: next });
+          const contracts = settleContracts(get().profile, sessions);
+          if (contracts) set({ profile: contracts });
           // Primeira vez com medalhas/habilidades: registra o que já foi conquistado, sem recompensa.
           if (!get().profile.progressInitialized) {
             get().syncProgress(true);
@@ -432,6 +460,43 @@ export const useStore = create<State & Actions>()(
           return id;
         },
 
+        signContract: (target, stake) => {
+          const r = signContract(get().profile, get().sessions, target, stake);
+          if (r.error) return r.error;
+          set({ profile: r.profile });
+          return null;
+        },
+
+        saveRecovery: (e) => set((st) => ({ recovery: [...st.recovery.filter((x) => x.date !== e.date), e].sort((a, b) => a.date.localeCompare(b.date)).slice(-120) })),
+
+        buyItem: (id) => {
+          const { profile, sessions } = get();
+          const owned = profile.owned ?? [];
+          const err = canBuy(id, profile.coins, levelInfo(playerXp(sessions, profile)).level, owned);
+          if (err) return err;
+          const item = shopItem(id)!;
+          set({ profile: { ...profile, coins: profile.coins - item.price, owned: [...owned, id], avatar: { ...profile.avatar, [item.kind]: id } } });
+          return null;
+        },
+
+        equipItem: (kind, id) => {
+          const { profile } = get();
+          if (id && !(profile.owned ?? []).includes(id)) return;
+          set({ profile: { ...profile, avatar: { ...profile.avatar, [kind]: id } } });
+        },
+
+        setCoach: (id) => set((st) => ({ profile: { ...st.profile, coach: id } })),
+        setReminders: (r) => set((st) => ({ profile: { ...st.profile, reminders: r } })),
+        setCity: (c) => set((st) => ({ profile: { ...st.profile, city: c }, forecast: null })),
+        setForecast: (f) => set({ forecast: f }),
+
+        exportData: () => {
+          const { profile, exercises, workouts, weekPlans, sessions, body, recovery } = get();
+          return { profile, exercises, workouts, weekPlans, sessions, body, recovery };
+        },
+
+        restoreBackup: (d) => set({ ...d, active: null, forecast: null }),
+
         saveBodyEntry: (e) =>
           set((st) => ({
             body: [...st.body.filter((x) => x.id !== e.id), e].sort((a, b) => a.date.localeCompare(b.date)),
@@ -449,6 +514,7 @@ export const useStore = create<State & Actions>()(
             ...initialState(),
             sessions: [],
             body: [],
+            recovery: [],
             weekPlans: { [wk]: defaultWeekPlan(wk) },
             profile: { name: get().profile.name, coins: 0, shields: 0, lastSettledWeek: lastWeekISO() },
           });
@@ -475,6 +541,8 @@ export const useStore = create<State & Actions>()(
         weekPlans: s.weekPlans,
         sessions: s.sessions,
         body: s.body,
+        recovery: s.recovery,
+        forecast: s.forecast,
         active: s.active,
       }),
     },

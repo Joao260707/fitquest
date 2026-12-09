@@ -3,28 +3,23 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { Avatar } from '@/components/avatar';
+import { CoachCard, ContractCard, QuickCard, RecoveryCard, WeatherCard } from '@/components/extras';
 import { SmallButton } from '@/components/forms';
 import { ChestModal } from '@/components/rewards/ChestModal';
 import { BossCard, MissionList } from '@/components/progress';
 import { BigButton, Card, ModalityIcon, ProgressBar, Screen, SectionTitle, styles } from '@/components/ui';
+import { useCoachMessage, useReminderSync } from '@/hooks/useCoach';
 import { useNow } from '@/hooks/useNow';
 import { DAY_LABELS, dayIndex, toISODate, weekStartISO } from '@/lib/dates';
 import { workoutSummary } from '@/lib/format';
 import { bossFor } from '@/lib/bosses';
-import { ATTRIBUTE_SCALE, avatarForLevel, computeStreak, levelInfo, playerXp, xpByModality } from '@/lib/gamification';
+import { ATTRIBUTE_SCALE, computeStreak, levelInfo, playerXp, xpByModality } from '@/lib/gamification';
 import { attributeLevels, displayTitle } from '@/lib/titles';
 import { MAX_SHIELDS, streakBonusRate, weeksToNextShield } from '@/lib/rewards';
 import { colors, modalityInfo, radius } from '@/lib/theme';
 import { activeElapsedMs, MODALITIES } from '@/lib/types';
 import { useStore } from '@/store/useStore';
-
-const QUOTES = [
-  'Disciplina é fazer mesmo sem vontade.',
-  'Um treino ruim ainda vence o treino que não aconteceu.',
-  'Seu eu do futuro está assistindo. Dê um show.',
-  'Pequenos passos todo dia viram grandes saltos.',
-  'O suor de hoje é o recorde de amanhã.',
-];
 
 export default function HomeScreen() {
   const { profile, sessions, workouts, exercises, getWeekPlan, goalForWeek, active, settle, dismissNotice, getMissions } = useStore();
@@ -48,16 +43,18 @@ export default function HomeScreen() {
   const lvl = levelInfo(xp);
   const attrs = useMemo(() => xpByModality(sessions), [sessions]);
   const streak = useMemo(() => computeStreak(sessions, goalForWeek, today, profile.protectedWeeks), [sessions, goalForWeek, profile.protectedWeeks]); // eslint-disable-line react-hooks/exhaustive-deps
-  const quote = QUOTES[today.getDate() % QUOTES.length];
+  const coach = useCoachMessage();
+  useReminderSync();
+  const trainedToday = sessions.some((s) => toISODate(new Date(s.date)) === todayISO);
   const nextWorkout = todaysWorkouts.find((w) => !doneToday.has(w.id));
 
   return (
     <Screen>
       {/* Cabeçalho: avatar + nível */}
       <View style={styles.row}>
-        <View style={{ width: 72, height: 72, borderRadius: 24, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.primary }}>
-          <Text style={{ fontSize: 38 }}>{avatarForLevel(lvl.level)}</Text>
-        </View>
+        <Pressable onPress={() => router.push('/perfil')} accessibilityRole="button" accessibilityLabel="Abrir perfil e loja de avatar">
+          <Avatar profile={profile} level={lvl.level} />
+        </Pressable>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={styles.muted}>Olá, {profile.name}!</Text>
           <Text style={styles.h2}>
@@ -154,10 +151,9 @@ export default function HomeScreen() {
         </Card>
       </View>
 
-      {/* Frase do dia */}
-      <Card style={{ backgroundColor: colors.primarySoft, borderColor: colors.primary + '55' }}>
-        <Text style={[styles.body, { fontStyle: 'italic' }]}>“{quote}”</Text>
-      </Card>
+      {/* Recado do treinador e check-in de recuperação */}
+      <CoachCard {...coach} />
+      <RecoveryCard />
 
       {/* Treino de hoje */}
       <SectionTitle>Treino de hoje · {DAY_LABELS[dayIndex(today)]}</SectionTitle>
@@ -188,7 +184,12 @@ export default function HomeScreen() {
       {nextWorkout && !active ? (
         <BigButton label="Começar treino" icon="play" onPress={() => router.push(`/treino/${nextWorkout.id}`)} />
       ) : null}
+      {!trainedToday && !active ? <QuickCard /> : null}
       <SmallButton label="Registrar atividade feita fora do app" icon="create-outline" onPress={() => router.push('/registrar')} />
+      <WeatherCard planned={todaysWorkouts.map((w) => w.modality)} />
+
+      {/* Contrato da semana */}
+      <ContractCard />
 
       {/* Missões e chefão */}
       <MissionList title="🎯 Missões de hoje" missions={getMissions().daily} />

@@ -98,6 +98,8 @@ export interface Session {
   xp: number;
   /** Bônus que entraram no XP (recordes, sequência). */
   bonuses?: { label: string; xp: number }[];
+  /** Nome livre (ex.: "Só 10 minutos"), para sessões sem treino planejado. */
+  title?: string;
 }
 
 export interface Notice {
@@ -135,6 +137,44 @@ export interface Profile {
   selectedTitle?: string;
   /** Medalhas e habilidades do histórico antigo já foram registradas sem recompensa. */
   progressInitialized?: boolean;
+  /** Contratos da semana (aposta de moedas). */
+  contracts?: Contract[];
+  /** Personalidade do treinador (mensagens e notificações). */
+  coach?: CoachId;
+  reminders?: { enabled: boolean; hour: number };
+  /** Cidade para a previsão do tempo. */
+  city?: City;
+  /** Itens da loja já comprados e os que estão em uso. */
+  owned?: string[];
+  avatar?: { face?: string; frame?: string; bg?: string };
+}
+
+export type CoachId = 'sargento' | 'parceiro' | 'zen';
+
+export interface Contract {
+  /** Segunda-feira da semana. */
+  week: string;
+  sessions: number;
+  stake: number;
+  status: 'ativo' | 'cumprido' | 'quebrado';
+}
+
+export interface City {
+  name: string;
+  region?: string;
+  lat: number;
+  lon: number;
+}
+
+/** Como a pessoa acordou: sono, energia e dor muscular. */
+export interface RecoveryEntry {
+  /** YYYY-MM-DD */
+  date: string;
+  sleepH: number;
+  /** 1 (sem energia) a 5 (a mil). */
+  energy: number;
+  /** 1 (sem dor) a 5 (muita dor). */
+  soreness: number;
 }
 
 export function isStrength(w: Workout): w is StrengthWorkout {

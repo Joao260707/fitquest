@@ -12,7 +12,7 @@ export const WEEKS_PER_SHIELD = 4;
 
 const nextWeek = (w: string) => toISODate(addDays(parseISODate(w), 7));
 let noticeCounter = 0;
-const notice = (emoji: string, title: string, text: string): Notice => ({ id: `n-${Date.now().toString(36)}-${noticeCounter++}`, emoji, title, text });
+export const notice = (emoji: string, title: string, text: string): Notice => ({ id: `n-${Date.now().toString(36)}-${noticeCounter++}`, emoji, title, text });
 
 /** Bônus de sequência (0 a 0,5) para quem está com `weeks` semanas seguidas. */
 export function streakBonusRate(weeks: number): number {

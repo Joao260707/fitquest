@@ -114,6 +114,15 @@ export function WorkoutResult({ result, title }: { result: FinishResult; title: 
         </Card>
       ) : null}
 
+      {result.contractWon ? (
+        <Card style={{ borderColor: colors.gold, backgroundColor: colors.gold + '14' }}>
+          <Text style={[styles.h3, { color: colors.gold }]}>📜 Contrato cumprido!</Text>
+          <Text style={styles.body}>
+            Você fez os {result.contractWon.sessions} treinos prometidos e ganhou {result.contractWon.stake * 2} 🪙 (o dobro da aposta).
+          </Text>
+        </Card>
+      ) : null}
+
       <Card>
         <Text style={styles.h3}>Nível {lvl.level}</Text>
         <ProgressBar progress={lvl.progress} color={colors.xp} />

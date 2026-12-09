@@ -33,6 +33,19 @@ components/charts.tsx linha, barras, radar e mapa de calor (react-native-svg)
 components/body.tsx   medidas corporais e fotos
 lib/stats.ts          séries dos gráficos, mapa de calor, mural de recordes
 lib/photo.ts          escolher foto e reduzir para 480 px
+app/dez-minutos.tsx   modo "só 10 minutos" (circuito guiado)
+components/extras.tsx cards da Início: treinador, recuperação, contrato, clima, 10 minutos
+components/avatar.tsx avatar com itens da loja
+hooks/useCoach.ts     recado do treinador e agendamento dos lembretes
+lib/coach.ts          personalidades e recados do treinador
+lib/contract.ts       contrato da semana (aposta de moedas)
+lib/recovery.ts       check-in de sono, energia e dor; prontidão
+lib/quick.ts          circuito de 10 minutos
+lib/weather.ts        previsão do tempo (Open-Meteo) e dicas
+lib/shop.ts           loja do avatar
+lib/backup.ts         backup (JSON) e planilha (CSV)
+lib/files.ts          salvar/compartilhar e abrir arquivos
+lib/reminders.ts      notificações locais (celular)
 lib/metrics.ts        medidas de sessões (km, séries, tonelagem, semana/mês)
 lib/missions.ts       missões diárias e semanais
 lib/bosses.ts         chefão do mês
@@ -66,6 +79,13 @@ store/useStore.ts     estado global salvo no aparelho
 - **Gráficos**: carga máxima e 1RM estimado (fórmula de Epley) por exercício, repetições ou tempo na calistenia, ritmo da corrida (min/km), velocidade do pedal (km/h), ritmo da natação (min/100 m), distâncias, minutos e tonelagem por semana. Gráficos de ritmo têm o eixo invertido: a linha sobe quando você melhora.
 - **Mapa de calor**: 53 semanas; a cor depende dos minutos no dia (até 30, 60, 90 ou mais).
 - **Medidas e fotos**: peso, gordura, cintura, peito, braço e coxa. As fotos ficam só no aparelho, reduzidas para 480 px (cerca de 40 KB cada).
+- **Treinador**: 3 personalidades (Sargento, Parceiro, Mestre Zen). O recado muda com a situação, nesta ordem: treinou hoje, cansado (prontidão < 45), sumido há 3+ dias, contrato quase no fim, treino planejado, meta batida, meta quase lá, chefão vivo, descanso. No celular, um lembrete diário no horário escolhido, reagendado para 7 dias sempre que o app abre.
+- **Contrato da semana**: aposte 20, 50, 100 ou 200 moedas num número de treinos maior do que já fez. Cumpriu: recebe o dobro na hora. A semana acabou sem cumprir: perde a aposta.
+- **Só 10 minutos**: 20 s de preparo + 5 exercícios × 2 voltas (40 s de exercício, 20 s de descanso). Fácil, médio ou difícil; o circuito muda a cada dia. Conta como treino de calistenia (com 2 minutos ou mais, se terminar antes).
+- **Recuperação**: prontidão de 0 a 100 = sono (até 40) + energia (até 35) + pouca dor (até 25). 70+ treino forte, 45 a 69 moderado, abaixo de 45 dia leve.
+- **Clima**: previsão de 3 dias do Open-Meteo (sem chave), guardada por 1 hora. Dica conforme chuva, calor, frio, vento e o que está planejado para o dia.
+- **Loja do avatar**: personagens, molduras e fundos, de 40 a 500 moedas; alguns pedem nível mínimo.
+- **Dados**: planilha CSV (separada por ";", vírgula decimal, abre direto no Excel) e backup completo em JSON, que pode ser restaurado por arquivo ou colando o texto.
 
 Testes das regras: `npm test`.
 
@@ -77,5 +97,5 @@ Testes das regras: `npm test`.
 - [x] **Etapa 4: gamificação principal.** Bônus de XP por recorde e por sequência (com detalhamento na tela de resultado), baú semanal com animação, escudos que protegem a sequência automaticamente, avisos na tela inicial (escudo usado, sequência perdida, escudo ganho), animação de subida de nível com confete e novo título, e contador de XP animado.
 - [x] **Etapa 5: missões e conquistas.** Missões diárias e semanais, chefão do mês, medalhas por raridade, árvore de habilidades de calistenia, títulos por modalidade.
 - [x] **Etapa 6: progresso.** Gráficos (carga, 1RM, ritmo, volume), radar de atributos, mural de PRs, mapa de calor anual, fotos e medidas.
-- [ ] **Etapa 7: motivação e extras.** Notificações com personalidade, contrato da semana, modo "só 10 minutos", previsão do tempo, recuperação (sono e energia), avatar personalizável, exportar CSV e backup.
+- [x] **Etapa 7: motivação e extras.** Notificações com personalidade, contrato da semana, modo "só 10 minutos", previsão do tempo, recuperação (sono e energia), avatar personalizável, exportar CSV e backup.
 - [ ] **Fase 2:** Strava, Apple Health, Google Fit, amigos e ranking, sincronização na nuvem.
