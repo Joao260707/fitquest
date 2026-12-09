@@ -3,7 +3,8 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { addDays, dayIndex, parseISODate, toISODate, weekStartISO } from '@/lib/dates';
-import { levelInfo, totalXp, xpForSession } from '@/lib/gamification';
+import { computeStreak, levelInfo, totalXp, xpForSession } from '@/lib/gamification';
+import { checkWeekCompletion, rollChest, settleWeeks, xpBonuses, type ChestReward, type WeekCompletion } from '@/lib/rewards';
 import { emptyDays, generateWeek } from '@/lib/planner';
 import { defaultWeekPlan, SEED_EXERCISES, SEED_WORKOUTS, seedSessions, seedWeekPlans } from '@/lib/seed';
 import { detectRecords, type PersonalRecord } from '@/lib/history';
@@ -24,11 +25,22 @@ export interface FinishResult {
   session: Session;
   records: PersonalRecord[];
   levelBefore: number;
+  /** A sessão fez a semana bater a meta (ganhou baú). */
+  completion: WeekCompletion | null;
 }
 
 interface Actions {
   /** Registra uma sessão e calcula o XP. Retorna a sessão criada. */
-  logSession: (s: Omit<Session, 'id' | 'xp'>) => Session;
+  logSession: (s: Omit<Session, 'id' | 'xp' | 'bonuses'>, bonuses?: Session['bonuses']) => Session;
+
+  // --- Recompensas ---
+  /** Fecha semanas que terminaram: usa escudo ou zera a sequência. Pode chamar sempre. */
+  settle: () => void;
+  /** Abre o baú mais antigo pendente. */
+  openChest: () => ChestReward | null;
+  dismissNotice: (id: string) => void;
+  /** Sequência atual (semanas), considerando escudos. */
+  streakWeeks: () => number;
 
   // --- Treino em andamento ---
   /** Começa um treino a partir do plano (substitui qualquer treino em andamento). */
@@ -70,13 +82,17 @@ interface Actions {
 
 function initialState(): State {
   return {
-    profile: { name: 'Atleta', coins: 120, shields: 1 },
+    profile: { name: 'Atleta', coins: 120, shields: 1, lastSettledWeek: lastWeekISO() },
     exercises: SEED_EXERCISES,
     workouts: SEED_WORKOUTS,
     weekPlans: seedWeekPlans(),
     sessions: seedSessions(),
     active: null,
   };
+}
+
+function lastWeekISO(): string {
+  return toISODate(addDays(parseISODate(weekStartISO(new Date())), -7));
 }
 
 let idCounter = 0;
@@ -98,8 +114,9 @@ export const useStore = create<State & Actions>()(
       return {
         ...initialState(),
 
-        logSession: (s) => {
-          const session: Session = { ...s, id: newId('s'), xp: xpForSession(s) };
+        logSession: (s, bonuses) => {
+          const extra = (bonuses ?? []).reduce((a, b) => a + b.xp, 0);
+          const session: Session = { ...s, id: newId('s'), xp: xpForSession(s) + extra, ...(bonuses?.length ? { bonuses } : {}) };
           set((st) => ({
             sessions: [...st.sessions, session],
             profile: { ...st.profile, coins: st.profile.coins + Math.round(session.xp / 10) },
@@ -159,11 +176,50 @@ export const useStore = create<State & Actions>()(
         },
 
         commitSession: (draft) => {
+          get().settle();
           const { sessions, exercises } = get();
           const records = detectRecords(sessions, draft, exercises);
           const levelBefore = levelInfo(totalXp(sessions)).level;
-          const session = get().logSession(draft);
-          return { session, records, levelBefore };
+          const bonuses = xpBonuses(xpForSession(draft), records.length, get().streakWeeks());
+          const session = get().logSession(draft, bonuses);
+          const { profile, completion } = checkWeekCompletion({
+            profile: get().profile,
+            before: sessions,
+            after: get().sessions,
+            session,
+            goalForWeek: get().goalForWeek,
+          });
+          if (completion) set({ profile });
+          return { session, records, levelBefore, completion };
+        },
+
+        settle: () => {
+          const { profile, sessions, goalForWeek } = get();
+          const next = settleWeeks({ profile, sessions, goalForWeek });
+          if (next) set({ profile: next });
+        },
+
+        openChest: () => {
+          const { profile } = get();
+          const pending = profile.pendingChests ?? [];
+          if (pending.length === 0) return null;
+          const reward = rollChest(get().streakWeeks(), profile.shields);
+          set({
+            profile: {
+              ...profile,
+              coins: profile.coins + reward.coins,
+              shields: profile.shields + (reward.shield ? 1 : 0),
+              pendingChests: pending.slice(1),
+            },
+          });
+          return reward;
+        },
+
+        dismissNotice: (id) => set((st) => ({ profile: { ...st.profile, notices: (st.profile.notices ?? []).filter((n) => n.id !== id) } })),
+
+        streakWeeks: () => {
+          const { sessions, goalForWeek, profile } = get();
+          return computeStreak(sessions, goalForWeek, new Date(), profile.protectedWeeks).weeks;
         },
 
         discardActive: () => set({ active: null }),
@@ -267,7 +323,7 @@ export const useStore = create<State & Actions>()(
             ...initialState(),
             sessions: [],
             weekPlans: { [wk]: defaultWeekPlan(wk) },
-            profile: { name: get().profile.name, coins: 0, shields: 0 },
+            profile: { name: get().profile.name, coins: 0, shields: 0, lastSettledWeek: lastWeekISO() },
           });
         },
       };

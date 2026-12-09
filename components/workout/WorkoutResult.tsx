@@ -1,39 +1,49 @@
 import { router, Stack } from 'expo-router';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { levelInfo, totalXp } from '@/lib/gamification';
 import { sessionSummary } from '@/lib/format';
+import { levelInfo, totalXp, xpForSession } from '@/lib/gamification';
 import { colors, modalityInfo } from '@/lib/theme';
 import type { FinishResult } from '@/store/useStore';
 import { useStore } from '@/store/useStore';
 
+import { CountUp } from '../rewards/CountUp';
+import { LevelUpOverlay } from '../rewards/LevelUpOverlay';
 import { BigButton, Card, ProgressBar, Screen, styles } from '../ui';
 
 export function WorkoutResult({ result, title }: { result: FinishResult; title: string }) {
   const sessions = useStore((s) => s.sessions);
   const lvl = levelInfo(totalXp(sessions));
   const leveledUp = lvl.level > result.levelBefore;
-  const info = modalityInfo[result.session.modality];
-  const coins = Math.round(result.session.xp / 10);
+  const [showLevelUp, setShowLevelUp] = useState(leveledUp);
+  const { session, records, completion } = result;
+  const info = modalityInfo[session.modality];
+  const coins = Math.round(session.xp / 10);
+  const baseXp = xpForSession(session);
 
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Treino concluído!', headerBackVisible: false, gestureEnabled: false }} />
+      {showLevelUp ? <LevelUpOverlay level={lvl.level} previousLevel={result.levelBefore} onClose={() => setShowLevelUp(false)} /> : null}
+
       <View style={{ alignItems: 'center', gap: 8, paddingVertical: 16 }}>
-        <Text style={{ fontSize: 72 }}>{leveledUp ? '🆙' : result.records.length ? '🏅' : '🏆'}</Text>
-        <Text style={[styles.h1, { textAlign: 'center' }]}>{leveledUp ? `Subiu para o nível ${lvl.level}!` : result.records.length ? 'Novo recorde!' : 'Missão cumprida!'}</Text>
+        <Text style={{ fontSize: 72 }}>{leveledUp ? '🆙' : records.length ? '🏅' : completion ? '🎯' : '🏆'}</Text>
+        <Text style={[styles.h1, { textAlign: 'center' }]}>
+          {leveledUp ? `Subiu para o nível ${lvl.level}!` : records.length ? 'Novo recorde!' : completion ? 'Meta da semana batida!' : 'Missão cumprida!'}
+        </Text>
         <Text style={[styles.muted, { textAlign: 'center' }]}>
-          {title} · {sessionSummary(result.session)}
+          {title} · {sessionSummary(session)}
         </Text>
       </View>
 
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <Card style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={[styles.h1, { color: colors.xp }]}>+{result.session.xp}</Text>
+          <CountUp value={session.xp} prefix="+" style={{ ...styles.h1, color: colors.xp }} />
           <Text style={styles.small}>XP</Text>
         </Card>
         <Card style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={[styles.h1, { color: colors.gold }]}>+{coins}</Text>
+          <CountUp value={coins} prefix="+" style={{ ...styles.h1, color: colors.gold }} />
           <Text style={styles.small}>moedas</Text>
         </Card>
         <Card style={{ flex: 1, alignItems: 'center' }}>
@@ -42,14 +52,33 @@ export function WorkoutResult({ result, title }: { result: FinishResult; title: 
         </Card>
       </View>
 
-      {result.records.length ? (
+      {session.bonuses?.length ? (
+        <Card>
+          <Text style={styles.h3}>Como você ganhou {session.xp} XP</Text>
+          <Row label="Treino" value={baseXp} />
+          {session.bonuses.map((b, i) => (
+            <Row key={i} label={b.label} value={b.xp} bonus />
+          ))}
+        </Card>
+      ) : null}
+
+      {records.length ? (
         <Card style={{ borderColor: colors.gold, backgroundColor: colors.gold + '14' }}>
           <Text style={[styles.h3, { color: colors.gold }]}>🏅 Recordes pessoais</Text>
-          {result.records.map((r, i) => (
+          {records.map((r, i) => (
             <Text key={i} style={styles.body}>
               <Text style={{ fontWeight: '800' }}>{r.label}:</Text> {r.detail}
             </Text>
           ))}
+        </Card>
+      ) : null}
+
+      {completion ? (
+        <Card style={{ borderColor: colors.fire, backgroundColor: colors.fire + '14' }}>
+          <Text style={[styles.h3, { color: colors.fire }]}>🎯 Meta da semana batida!</Text>
+          <Text style={styles.body}>🔥 Sequência: {completion.streakWeeks} {completion.streakWeeks === 1 ? 'semana' : 'semanas'}</Text>
+          <Text style={styles.body}>🎁 Um baú está esperando na tela inicial.</Text>
+          {completion.shieldEarned ? <Text style={styles.body}>🛡️ Você ganhou um escudo de sequência!</Text> : null}
         </Card>
       ) : null}
 
@@ -62,5 +91,14 @@ export function WorkoutResult({ result, title }: { result: FinishResult; title: 
       </Card>
       <BigButton label="Voltar ao início" icon="home" onPress={() => router.dismissTo('/')} />
     </Screen>
+  );
+}
+
+function Row({ label, value, bonus }: { label: string; value: number; bonus?: boolean }) {
+  return (
+    <View style={[styles.row, { justifyContent: 'space-between' }]}>
+      <Text style={[styles.body, bonus && { color: colors.xp }]}>{bonus ? '✨ ' : ''}{label}</Text>
+      <Text style={[styles.body, { fontWeight: '800', color: bonus ? colors.xp : colors.text }]}>+{value}</Text>
+    </View>
   );
 }

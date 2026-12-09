@@ -107,7 +107,10 @@ export function computeStreak(
   sessions: Session[],
   goalForWeek: (weekStart: string) => number,
   today = new Date(),
+  /** Semanas salvas por escudo contam como cumpridas. */
+  protectedWeeks: string[] = [],
 ): StreakInfo {
+  const saved = new Set(protectedWeeks);
   const perWeek = new Map<string, number>();
   for (const s of sessions) {
     const k = weekStartISO(new Date(s.date));
@@ -125,7 +128,7 @@ export function computeStreak(
   let cursor = addDays(thisWeek, -7);
   for (let i = 0; i < 520; i++) {
     const key = weekStartISO(cursor);
-    if ((perWeek.get(key) ?? 0) >= goalForWeek(key)) {
+    if ((perWeek.get(key) ?? 0) >= goalForWeek(key) || saved.has(key)) {
       weeks++;
       cursor = addDays(cursor, -7);
     } else break;

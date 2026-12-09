@@ -94,13 +94,33 @@ export interface Session {
   distanceKm?: number; // corrida, ciclismo
   distanceM?: number; // natação
   elevationM?: number;
+  /** XP total, já com bônus. */
   xp: number;
+  /** Bônus que entraram no XP (recordes, sequência). */
+  bonuses?: { label: string; xp: number }[];
+}
+
+export interface Notice {
+  id: string;
+  emoji: string;
+  title: string;
+  text: string;
 }
 
 export interface Profile {
   name: string;
   coins: number;
   shields: number;
+  /** Semanas que não bateram a meta, mas foram salvas por um escudo. */
+  protectedWeeks?: string[];
+  /** Semanas que já deram baú (para não dar duas vezes). */
+  chestWeeks?: string[];
+  /** Baús ganhos e ainda não abertos (semana de cada um). */
+  pendingChests?: string[];
+  /** Última semana já fechada (escudo usado ou sequência perdida). */
+  lastSettledWeek?: string;
+  /** Avisos para mostrar na tela inicial. */
+  notices?: Notice[];
 }
 
 export function isStrength(w: Workout): w is StrengthWorkout {

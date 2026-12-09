@@ -1,14 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { SmallButton } from '@/components/forms';
+import { ChestModal } from '@/components/rewards/ChestModal';
 import { BigButton, Card, ComingSoon, ModalityIcon, ProgressBar, Screen, SectionTitle, styles } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
 import { DAY_LABELS, dayIndex, toISODate, weekStartISO } from '@/lib/dates';
 import { workoutSummary } from '@/lib/format';
 import { ATTRIBUTE_SCALE, avatarForLevel, computeStreak, levelInfo, titleForLevel, totalXp, xpByModality } from '@/lib/gamification';
+import { MAX_SHIELDS, streakBonusRate, weeksToNextShield } from '@/lib/rewards';
 import { colors, modalityInfo, radius } from '@/lib/theme';
 import { activeElapsedMs, MODALITIES } from '@/lib/types';
 import { useStore } from '@/store/useStore';
@@ -22,7 +24,14 @@ const QUOTES = [
 ];
 
 export default function HomeScreen() {
-  const { profile, sessions, workouts, exercises, getWeekPlan, goalForWeek, active } = useStore();
+  const { profile, sessions, workouts, exercises, getWeekPlan, goalForWeek, active, settle, dismissNotice } = useStore();
+  const [chestOpen, setChestOpen] = useState(false);
+  const pendingChests = profile.pendingChests?.length ?? 0;
+
+  // Fecha semanas que terminaram (usa escudo ou zera a sequência) ao abrir o app.
+  useEffect(() => {
+    settle();
+  }, [settle]);
   const activeWorkout = active ? workouts.find((w) => w.id === active.workoutId) : undefined;
   const now = useNow(30000, !!active);
 
@@ -35,7 +44,7 @@ export default function HomeScreen() {
   const xp = useMemo(() => totalXp(sessions), [sessions]);
   const lvl = levelInfo(xp);
   const attrs = useMemo(() => xpByModality(sessions), [sessions]);
-  const streak = useMemo(() => computeStreak(sessions, goalForWeek, today), [sessions, goalForWeek]); // eslint-disable-line react-hooks/exhaustive-deps
+  const streak = useMemo(() => computeStreak(sessions, goalForWeek, today, profile.protectedWeeks), [sessions, goalForWeek, profile.protectedWeeks]); // eslint-disable-line react-hooks/exhaustive-deps
   const quote = QUOTES[today.getDate() % QUOTES.length];
   const nextWorkout = todaysWorkouts.find((w) => !doneToday.has(w.id));
 
@@ -57,6 +66,39 @@ export default function HomeScreen() {
           </Text>
         </View>
       </View>
+
+      {/* Avisos (escudo usado, sequência perdida, escudo ganho) */}
+      {(profile.notices ?? []).map((n) => (
+        <Card key={n.id} style={{ borderColor: colors.primary + '88' }}>
+          <View style={styles.row}>
+            <Text style={{ fontSize: 30 }}>{n.emoji}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.h3}>{n.title}</Text>
+              <Text style={styles.small}>{n.text}</Text>
+            </View>
+            <Pressable onPress={() => dismissNotice(n.id)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Fechar aviso">
+              <Ionicons name="close" size={22} color={colors.textMuted} />
+            </Pressable>
+          </View>
+        </Card>
+      ))}
+
+      {/* Baú da semana */}
+      {pendingChests > 0 ? (
+        <Pressable onPress={() => setChestOpen(true)} accessibilityRole="button">
+          <Card style={{ backgroundColor: colors.gold + '1f', borderColor: colors.gold }}>
+            <View style={styles.row}>
+              <Text style={{ fontSize: 40 }}>🎁</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.h3, { color: colors.gold }]}>{pendingChests === 1 ? 'Baú da semana disponível!' : `${pendingChests} baús disponíveis!`}</Text>
+                <Text style={styles.small}>Você bateu a meta. Toque para abrir.</Text>
+              </View>
+              <Text style={{ color: colors.gold, fontWeight: '800' }}>Abrir ›</Text>
+            </View>
+          </Card>
+        </Pressable>
+      ) : null}
+      <ChestModal visible={chestOpen} onClose={() => setChestOpen(false)} />
 
       {/* Treino em andamento */}
       {active && activeWorkout ? (
@@ -92,12 +134,20 @@ export default function HomeScreen() {
               ? 'Meta da semana batida! 🎉'
               : `${streak.currentWeekDone}/${streak.currentWeekGoal} treinos nesta semana`}
           </Text>
+          {streakBonusRate(streak.weeks) > 0 ? (
+            <Text style={[styles.small, { color: colors.xp, fontWeight: '700' }]}>✨ +{Math.round(streakBonusRate(streak.weeks) * 100)}% de XP por sequência</Text>
+          ) : null}
         </Card>
         <Card style={{ flex: 1, justifyContent: 'center' }}>
           <Text style={[styles.h3, { color: colors.gold }]}>🪙 {profile.coins}</Text>
           <Text style={styles.small}>moedas</Text>
-          <Text style={[styles.h3, { color: '#60A5FA', marginTop: 4 }]}>🛡️ {profile.shields}</Text>
-          <Text style={styles.small}>escudos</Text>
+          <Text style={[styles.h3, { color: '#60A5FA', marginTop: 4 }]}>
+            🛡️ {profile.shields}
+            <Text style={styles.small}>/{MAX_SHIELDS}</Text>
+          </Text>
+          <Text style={styles.small}>
+            {profile.shields >= MAX_SHIELDS ? 'escudos (máximo)' : `escudos · próximo em ${weeksToNextShield(streak.weeks)} sem.`}
+          </Text>
         </Card>
       </View>
 
