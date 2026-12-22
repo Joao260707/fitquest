@@ -20,6 +20,10 @@ npx expo start --web  # ou abra no navegador
 
 ## Instalar no Android (APK)
 
+**[⬇️ Baixar o APK pronto (FitQuest 1.0.0)](https://github.com/Joao260707/fitquest/raw/apk/FitQuest-1.0.0.apk)**: abra no celular, baixe e instale (permita "instalar apps desconhecidos" se o Android pedir).
+
+Para gerar um APK novo depois de mudar o código:
+
 O APK é gerado na nuvem pelo EAS, o serviço de build da Expo (o plano grátis basta). Não precisa de Android Studio.
 
 1. Crie uma conta grátis em https://expo.dev/signup
